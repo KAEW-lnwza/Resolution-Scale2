@@ -9,10 +9,17 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.7" }
-      - name: Find project folder
+      - name: Prepare project
         run: |
           F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -n1)
-          if [ -z "$F" ]; then echo "settings.gradle.kts not found in repo"; exit 1; fi
+          if [ -z "$F" ]; then
+            Z=$(find . -name '*.zip' -not -path './.git/*' | head -n1)
+            if [ -z "$Z" ]; then echo "No project files and no zip found in repo"; exit 1; fi
+            mkdir -p "$GITHUB_WORKSPACE/proj"
+            unzip -q -o "$Z" -d "$GITHUB_WORKSPACE/proj"
+            F=$(find "$GITHUB_WORKSPACE/proj" -name settings.gradle.kts | head -n1)
+            if [ -z "$F" ]; then echo "settings.gradle.kts not found in zip"; exit 1; fi
+          fi
           echo "DIR=$(dirname "$F")" >> $GITHUB_ENV
       - name: Build
         working-directory: ${{ env.DIR }}
